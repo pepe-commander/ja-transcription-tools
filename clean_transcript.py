@@ -14,7 +14,26 @@ import sys
 
 TS = re.compile(r"^\s*[\[(]?\d{1,2}:\d{2}(:\d{2})?[\])]?\s*")
 FILLERS = ["えーと", "えっと", "あのー", "あの", "そのー", "まあ"]
+FILLER_RE = re.compile("|".join(re.escape(w) for w in sorted(FILLERS, key=len, reverse=True)))
 SENT_END = "。！？"
+PUNCTUATION = str.maketrans({
+    ",": "、",
+    ".": "。",
+    ":": "：",
+    ";": "；",
+    "!": "！",
+    "?": "？",
+    "(": "（",
+    ")": "）",
+    "[": "［",
+    "]": "］",
+    "{": "｛",
+    "}": "｝",
+})
+
+
+def normalize_punctuation(text: str) -> str:
+    return text.translate(PUNCTUATION)
 
 
 def clean(text: str, mark_fillers: bool) -> str:
@@ -22,6 +41,7 @@ def clean(text: str, mark_fillers: bool) -> str:
     buf = ""
     for raw in text.splitlines():
         line = TS.sub("", raw).strip()
+        line = normalize_punctuation(line)
         if not line:
             if buf:
                 paragraphs.append(buf)
@@ -35,8 +55,7 @@ def clean(text: str, mark_fillers: bool) -> str:
         paragraphs.append(buf)
     out = "\n\n".join(paragraphs)
     if mark_fillers:
-        for w in FILLERS:
-            out = out.replace(w, f"[{w}]")
+        out = FILLER_RE.sub(lambda match: f"[{match.group(0)}]", out)
     return out + "\n"
 
 
